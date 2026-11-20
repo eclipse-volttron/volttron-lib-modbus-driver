@@ -10,7 +10,8 @@ import pytest
 from volttron.driver.base.testing import FakePPM, build_interface, serialized      # noqa: F401  (re-exported for tests)
 from volttron.driver.interfaces.modbus.modbus import Modbus, ModbusPointConfig
 
-from tests.platform_cli import PlatformCLI
+from volttrontesting.configs import AgentSources
+from volttrontesting.platform_cli import PlatformCLI
 
 TESTS_DIR = Path(__file__).parent
 CATALYST_CSV = TESTS_DIR.parent / 'modbus_example_registry.csv'
@@ -62,10 +63,9 @@ TOPIC = 'campus/building/rtu/{}'.format
 
 
 # ---------------------------------------------------------------------------- platform-level tests
-# The Platform Driver project, when this interface is checked out inside the modular monorepo; otherwise the PyPI name.
-_LOCAL_PLATFORM_DRIVER = Path(__file__).resolve().parents[3] / 'platform-driver-agent'
-PLATFORM_DRIVER_SOURCE = str(_LOCAL_PLATFORM_DRIVER) if (_LOCAL_PLATFORM_DRIVER / 'pyproject.toml').exists() \
-    else 'volttron-platform-driver'
+# The Platform Driver's checkout when one is known (VOLTTRON_MODULAR_DRIVERS, an editable install, or this interface's
+# place in the modular tree); otherwise its PyPI name.
+PLATFORM_DRIVER_SOURCE = AgentSources(anchor=__file__).resolve('platform-driver')
 PLATFORM_DRIVER = 'platform.driver'
 
 
@@ -78,9 +78,10 @@ def platform(tmp_path_factory):
     """
     if os.environ.get('MODBUS_SKIP_PLATFORM_TESTS'):
         pytest.skip('MODBUS_SKIP_PLATFORM_TESTS is set')
-    if not PlatformCLI.available():
-        pytest.skip('volttron, vctl and the Platform Driver (for vctl driver) must be installed in the test environment')
-    cli = PlatformCLI(tmp_path_factory.mktemp('platform') / 'volttron_home')
+    missing = PlatformCLI.missing(driver=True)
+    if missing:
+        pytest.skip(f'cannot start a platform with vctl driver here; missing: {", ".join(missing)}')
+    cli = PlatformCLI(tmp_path_factory.mktemp('platform') / 'volttron_home', 'modbus-driver-test')
     cli.start()
     try:
         cli.install_agent(PLATFORM_DRIVER_SOURCE, vip_identity=PLATFORM_DRIVER, tag='driver')
