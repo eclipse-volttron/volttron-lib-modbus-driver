@@ -1,6 +1,5 @@
 """Shared fixtures for the Modbus interface test suite. These run without a platform, a proxy, or a device."""
 import csv
-import os
 
 from pathlib import Path
 from unittest import mock
@@ -10,8 +9,6 @@ import pytest
 from volttron.driver.base.testing import FakePPM, build_interface, serialized      # noqa: F401  (re-exported for tests)
 from volttron.driver.interfaces.modbus.modbus import Modbus, ModbusPointConfig
 
-from volttrontesting.configs import AgentSources
-from volttrontesting.platform_cli import PlatformCLI
 
 TESTS_DIR = Path(__file__).parent
 CATALYST_CSV = TESTS_DIR.parent / 'modbus_example_registry.csv'
@@ -63,28 +60,19 @@ TOPIC = 'campus/building/rtu/{}'.format
 
 
 # ---------------------------------------------------------------------------- platform-level tests
-# The Platform Driver's checkout when one is known (VOLTTRON_MODULAR_DRIVERS, an editable install, or this interface's
-# place in the modular tree); otherwise its PyPI name.
-PLATFORM_DRIVER_SOURCE = AgentSources(anchor=__file__).resolve('platform-driver')
+# volttron-testing's pytest plugin provides the platform: platform_driver is a real platform (one per test module)
+# with the Platform Driver installed, from its checkout when one is known (VOLTTRON_MODULAR_DRIVERS, an editable
+# install, or this interface's place in the modular tree), otherwise from PyPI. It skips when
+# VOLTTRON_TESTING_SKIP_PLATFORM is set or no platform with vctl driver can start here.
 PLATFORM_DRIVER = 'platform.driver'
 
 
-@pytest.fixture(scope='module')
-def platform(tmp_path_factory):
-    """A real VOLTTRON platform with the Platform Driver installed, driven through vctl (``vctl driver`` for points).
+@pytest.fixture(scope='session')
+def platform_cli_options():
+    return dict(instance_name='modbus-driver-test')
 
-    Slow (a few minutes) because the platform builds a poetry project of the environment on first start. Set
-    MODBUS_SKIP_PLATFORM_TESTS=1 to skip these tests.
-    """
-    if os.environ.get('MODBUS_SKIP_PLATFORM_TESTS'):
-        pytest.skip('MODBUS_SKIP_PLATFORM_TESTS is set')
-    missing = PlatformCLI.missing(driver=True)
-    if missing:
-        pytest.skip(f'cannot start a platform with vctl driver here; missing: {", ".join(missing)}')
-    cli = PlatformCLI(tmp_path_factory.mktemp('platform') / 'volttron_home', 'modbus-driver-test')
-    cli.start()
-    try:
-        cli.install_agent(PLATFORM_DRIVER_SOURCE, vip_identity=PLATFORM_DRIVER, tag='driver')
-        yield cli
-    finally:
-        cli.shutdown()
+
+@pytest.fixture(scope='module')
+def platform(platform_driver):
+    """The platform (a volttron-testing PlatformCLI) with the Platform Driver installed, driven through vctl."""
+    return platform_driver.cli
