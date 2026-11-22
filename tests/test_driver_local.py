@@ -1,8 +1,9 @@
 """Platform-level test of the Modbus driver against a local modbus_tk server.
 
-A real VOLTTRON platform (see the ``platform`` fixture) runs the Platform Driver, which polls a modbus_tk TCP server
-started here through the Modbus Protocol Proxy. Points cover every struct data type in both byte orders, including the
-legacy '<' little-endian forms, and are read and written through the Platform Driver's ``vctl driver`` commands.
+The Platform Driver polls a modbus_tk TCP server started here through the Modbus Protocol Proxy, on two backends of
+volttron-testing's ``platform`` fixture: ``testserver`` (the driver in this process, with real proxies) and ``cli`` (a
+real platform, points through ``vctl driver``). Points cover every struct data type in both byte orders, including
+the legacy '<' little-endian forms.
 """
 import csv
 import json
@@ -19,6 +20,8 @@ from . import helpers
 from .client import Client, Field
 from .conftest import PLATFORM_DRIVER
 from .server import Server
+
+pytestmark = pytest.mark.platform_backend("testserver", "cli")
 
 logger = logging.getLogger(__name__)
 
@@ -151,8 +154,9 @@ def write_csv(path, rows):
 
 
 @pytest.fixture(scope="module")
-def configured_driver(platform, tmp_path_factory):
+def configured_driver(platform_driver, tmp_path_factory):
     """Store the registry and device configuration and wait for the device to register with the proxy."""
+    platform = platform_driver.platform
     config_dir = tmp_path_factory.mktemp('config')
     registry = config_dir / 'modbus.csv'
     with open(registry, 'w', newline='') as f:
@@ -161,7 +165,7 @@ def configured_driver(platform, tmp_path_factory):
         writer.writerows(REGISTRY_CONFIG)
     device = config_dir / 'modbus.config'
     device.write_text(json.dumps(DRIVER_CONFIG))
-    platform.store_config(PLATFORM_DRIVER, 'modbus.csv', registry, csv=True)
+    platform.store_config(PLATFORM_DRIVER, 'modbus.csv', registry, kind='csv')
     platform.store_config(PLATFORM_DRIVER, DEVICE_TOPIC, device)
     summary = platform.wait_for_log(r'Modbus .* unit 1 holding table: 14 points, 0 pads, (\d+) request\(s\) per poll')
     logger.info(summary)
@@ -177,8 +181,8 @@ def configured_tk_driver(configured_driver, tmp_path_factory):
     write_csv(config_dir / 'modbus_tk_map.csv', TK_REGISTER_MAP)
     device = config_dir / 'modbus_tk.config'
     device.write_text(json.dumps(TK_DRIVER_CONFIG))
-    platform.store_config(PLATFORM_DRIVER, 'modbus_tk_map.csv', config_dir / 'modbus_tk_map.csv', csv=True)
-    platform.store_config(PLATFORM_DRIVER, 'modbus_tk.csv', config_dir / 'modbus_tk.csv', csv=True)
+    platform.store_config(PLATFORM_DRIVER, 'modbus_tk_map.csv', config_dir / 'modbus_tk_map.csv', kind='csv')
+    platform.store_config(PLATFORM_DRIVER, 'modbus_tk.csv', config_dir / 'modbus_tk.csv', kind='csv')
     platform.store_config(PLATFORM_DRIVER, TK_DEVICE_TOPIC, device)
     summary = platform.wait_for_log(r'Modbus .* unit 2 holding table: 2 points, 0 pads, (\d+) request\(s\) per poll')
     logger.info(summary)
@@ -227,8 +231,9 @@ class PPSPi32Client(Client):
 
 
 @pytest.fixture(scope="module")
-def modbus_server():
-    """One server for the module: test_default_values runs first and sees the zeros, test_set_point then writes."""
+def modbus_server(platform):
+    """One server per platform backend: test_default_values runs first and sees the zeros, test_set_point then
+    writes. Depending on ``platform`` gives each backend a fresh server."""
     modbus_server = Server(address=IP, port=PORT)
     modbus_server.define_slave(1, PPSPi32Client, unsigned=True)
     modbus_server.define_slave(2, PPSPi32Client, unsigned=True)     # The modbus_tk-style device.
@@ -312,7 +317,7 @@ def test_nested_device_is_polled_only_by_its_own_remote(modbus_server, configure
     """
     platform = configured_tk_driver
     since = platform.log_size()
-    platform.restart_agent(PLATFORM_DRIVER, 'driver')
+    platform.restart_agent(PLATFORM_DRIVER)
     assert platform.wait_for_log(r'unit 1 holding table: 14 points', since=since)
     assert platform.wait_for_log(r'unit 2 holding table: 2 points', since=since)
     time.sleep(3 * POLL_INTERVAL)

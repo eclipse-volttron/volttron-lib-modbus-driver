@@ -60,9 +60,11 @@ TOPIC = 'campus/building/rtu/{}'.format
 
 
 # ---------------------------------------------------------------------------- platform-level tests
-# volttron-testing's pytest plugin provides the platform: platform_driver is a real platform (one per test module)
-# with the Platform Driver installed, from its checkout when one is known (VOLTTRON_MODULAR_DRIVERS, an editable
-# install, or this interface's place in the modular tree), otherwise from PyPI. It skips when
+# volttron-testing's pytest plugin provides the platform: ``platform_driver`` is the Platform Driver installed on the
+# plugin's ``platform`` (one per test module), from its checkout when one is known (VOLTTRON_MODULAR_DRIVERS, an
+# editable install, or this interface's place in the modular tree), otherwise from PyPI. The test modules choose
+# their backends with ``pytest.mark.platform_backend``: ``testserver`` runs the driver in the test process with real
+# protocol proxies, ``cli`` a real platform driven through vctl. Real-platform runs skip when
 # VOLTTRON_TESTING_SKIP_PLATFORM is set or no platform with vctl driver can start here.
 PLATFORM_DRIVER = 'platform.driver'
 
@@ -70,9 +72,3 @@ PLATFORM_DRIVER = 'platform.driver'
 @pytest.fixture(scope='session')
 def platform_cli_options():
     return dict(instance_name='modbus-driver-test')
-
-
-@pytest.fixture(scope='module')
-def platform(platform_driver):
-    """The platform (a volttron-testing PlatformCLI) with the Platform Driver installed, driven through vctl."""
-    return platform_driver.cli

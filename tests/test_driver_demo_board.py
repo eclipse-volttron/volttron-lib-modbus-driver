@@ -13,7 +13,8 @@ from .conftest import PLATFORM_DRIVER
 
 MODBUS_TEST_IP = "MODBUS_TEST_IP"
 skip_msg = f"Env var {MODBUS_TEST_IP} not set. Please set the env var to the proper IP to run this integration test."
-pytestmark = pytest.mark.skipif(os.environ.get(MODBUS_TEST_IP) is None, reason=skip_msg)
+pytestmark = [pytest.mark.skipif(os.environ.get(MODBUS_TEST_IP) is None, reason=skip_msg),
+              pytest.mark.platform_backend("cli")]
 
 DEVICE_TOPIC = 'devices/modbus'
 
@@ -28,7 +29,8 @@ REGISTRY_CONFIG = [
 
 
 @pytest.fixture(scope="module")
-def configured_driver(platform, tmp_path_factory):
+def configured_driver(platform_driver, tmp_path_factory):
+    platform = platform_driver.platform
     config_dir = tmp_path_factory.mktemp('config')
     registry = config_dir / 'modbus.csv'
     with open(registry, 'w', newline='') as f:
@@ -43,7 +45,7 @@ def configured_driver(platform, tmp_path_factory):
         "interval": 5,
         "timezone": "US/Pacific",
     }))
-    platform.store_config(PLATFORM_DRIVER, 'modbus.csv', registry, csv=True)
+    platform.store_config(PLATFORM_DRIVER, 'modbus.csv', registry, kind='csv')
     platform.store_config(PLATFORM_DRIVER, DEVICE_TOPIC, device)
     platform.wait_for_log(r'Modbus .* table: .* request\(s\) per poll')
     return platform
