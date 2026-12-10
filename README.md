@@ -234,8 +234,8 @@ FanCmd,5,bool,,TRUE,TRUE,,FALSE
   relaunches a proxy that dies, so a proxy crash costs nothing but the pause. Across a platform driver restart the served
   values come from the agent's configuration store (`state/<device topic>`, see the platform driver's documentation).
 
-`tests/e2e_server_harness.py` runs this role end to end: a served unit and a master-role interface through one real proxy
-process, including a proxy crash.
+`tests/test_end_to_end_slave_role.py` runs this role end to end over TCP, UDP and TLS: a served unit and a master-role
+interface through one real proxy process, including a proxy crash.
 
 ## Requests per poll
 
@@ -248,8 +248,8 @@ how many requests each poll will take. Adjust pads and `max_gap` to reduce that 
 pytest tests
 ```
 
-The unit tests run against a fake proxy manager. `tests/test_end_to_end.py` additionally launches a real Modbus
-proxy process and a pymodbus TCP simulator on a free local port; it needs no hardware.
+The unit tests run against a fake proxy manager. The `tests/test_end_to_end*.py` modules additionally launch real
+Modbus proxy processes, and a pymodbus TCP simulator on a free local port; they need no hardware.
 
 `tests/test_driver_local.py` goes one level further: it starts a real VOLTTRON platform in a temporary home, installs
 the Platform Driver, configures this driver against a local modbus_tk server, and reads and writes every struct data

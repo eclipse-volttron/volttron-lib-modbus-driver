@@ -7,13 +7,14 @@ legacy '<' little-endian forms, and are read and written through the Platform Dr
 import csv
 import json
 import logging
-import socket
 import time
 
 from random import randint
 from struct import pack, unpack
 
 import pytest
+
+from volttrontesting.waiting import free_port
 
 from . import helpers
 from .client import Client, Field
@@ -25,27 +26,9 @@ logger = logging.getLogger(__name__)
 DEVICE_TOPIC = 'devices/modbus'
 
 
-def get_rand_ip_and_port():
-
-    def is_port_open(ip, port):
-        sock = socket.socket(socket.AF_INET, socket.SOCK_STREAM)
-        result = sock.connect_ex((ip, port))
-        return result == 0
-
-    def get_rand_port(ip=None, min_ip=5000, max_ip=6000):
-        port = randint(min_ip, max_ip)
-        if ip:
-            while is_port_open(ip, port):
-                port = randint(min_ip, max_ip)
-        return port
-
-    ip = "127.0.0.{}".format(randint(1, 254))
-    port = get_rand_port(ip)
-    return ip + ":{}".format(port)
-
-
-IP, _port = get_rand_ip_and_port().split(":")
-PORT = int(_port)
+# A random loopback address, so parallel runs do not share one, and a port on it from free_port.
+IP = f'127.0.0.{randint(1, 254)}'
+PORT = free_port(IP)
 
 # Register values dictionary for testing set_point and get_point
 REGISTERS_DICT = {

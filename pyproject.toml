@@ -31,7 +31,8 @@ protocol-proxy-modbus = ">=2.0.0rc1"
 volttron-lib-base-driver = ">=2.0.0rc7"
 
 [tool.poetry.group.dev.dependencies]
-#volttron-testing = "^0.3.1a7"
+# volttrontesting.waiting (free_port, port_open, wait_for) for the end-to-end tests (first released after 0.5.1rc4).
+volttron-testing = ">0.5.1rc4"
 #pytest = "^6.2.5"
 #pytest-cov = "^3.0.0"
 #mock = "^4.0.3"
