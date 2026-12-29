@@ -121,6 +121,11 @@ class TestRemoteConfig:
         with pytest.raises(ValueError, match='out of range'):
             Addressing.address.resolve(1001, Table.holding)
 
+    def test_every_field_has_a_description(self):
+        """Generated configuration forms show each field's description, the advanced ones too."""
+        properties = ModbusRemoteConfig.model_json_schema()['properties']
+        assert [name for name, schema in properties.items() if not schema.get('description')] == []
+
 
 class TestCreateRegister:
     def test_float_from_legacy_row(self, make_interface):

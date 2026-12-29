@@ -440,6 +440,7 @@ class ModbusRemoteConfig(RemoteConfig):
                                   json_schema_extra={'group': 'TLS', 'advanced': True,
                                                      'show_when': {'transport_protocol': 'tls'}, 'order': 110})
     key_path: str | None = Field(default=None, validation_alias=AliasChoices('key_path', 'keyfile', 'key'),
+                                 description='The private key for cert_path.',
                                  json_schema_extra={'group': 'TLS', 'advanced': True,
                                                     'show_when': {'transport_protocol': 'tls'}, 'order': 120})
     ca_path: str | None = Field(default=None, validation_alias=AliasChoices('ca_path', 'cafile', 'ca'),
@@ -448,6 +449,7 @@ class ModbusRemoteConfig(RemoteConfig):
                                 json_schema_extra={'group': 'TLS', 'advanced': True,
                                                    'show_when': {'transport_protocol': 'tls'}, 'order': 130})
     tls_verify: bool = Field(default=True,
+                             description='Master: verify the server certificate; false skips the check.',
                              json_schema_extra={'group': 'TLS', 'advanced': True,
                                                 'show_when': {'transport_protocol': 'tls'}, 'order': 140})
     client_auth: bool = Field(default=False, description='Slave: require masters to present a certificate.',
@@ -499,7 +501,10 @@ class ModbusRemoteConfig(RemoteConfig):
     timeout: float = Field(default=3.0, gt=0,
                            description='How long the proxy waits for the device to answer one request before retrying.',
                            json_schema_extra={'group': 'Protocol and timing', 'unit': 's', 'order': 80})
-    retries: int = Field(default=3, ge=0, json_schema_extra={'group': 'Protocol and timing', 'order': 90})
+    retries: int = Field(default=3, ge=0,
+                         description='How many times the proxy retries a request the device did not answer before '
+                                     'it fails.',
+                         json_schema_extra={'group': 'Protocol and timing', 'order': 90})
     # How long to wait for the proxy's reply to a read or write. Must exceed the device timeout: behind a shared
     # gateway a request queues until the other units' requests (including their timeout-and-retry cycles) finish.
     # Defaults to three full timeout-and-retry cycles, and at least 30 seconds.
@@ -519,15 +524,19 @@ class ModbusRemoteConfig(RemoteConfig):
                                         json_schema_extra={'group': 'Proxy', 'advanced': True, 'order': 230})
     # Serial settings.
     baudrate: int = Field(default=9600, validation_alias=AliasChoices('baudrate', 'baud_rate'),
+                          description='Serial line speed in bits per second.',
                           json_schema_extra={'group': 'Serial', 'advanced': True,
                                              'show_when': {'transport_protocol': 'serial'}, 'order': 160})
     bytesize: int = Field(default=8, ge=5, le=8,
+                          description='Data bits per character (5 to 8).',
                           json_schema_extra={'group': 'Serial', 'advanced': True,
                                              'show_when': {'transport_protocol': 'serial'}, 'order': 170})
     parity: Parity = Field(default=Parity.none,
+                           description='Serial parity: none, even, odd, mark or space.',
                            json_schema_extra={'group': 'Serial', 'advanced': True,
                                               'show_when': {'transport_protocol': 'serial'}, 'order': 180})
     stopbits: StopBits = Field(default=StopBits.one, validation_alias=AliasChoices('stopbits', 'stop_bits'),
+                               description='Stop bits per character: 1, 1.5 or 2.',
                                json_schema_extra={'group': 'Serial', 'advanced': True,
                                                   'show_when': {'transport_protocol': 'serial'}, 'order': 190})
     # All Modbus devices share one proxy process unless a group is named here.
