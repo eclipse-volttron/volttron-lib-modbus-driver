@@ -425,12 +425,14 @@ class ModbusRemoteConfig(RemoteConfig):
                                        description='Master: the device or gateway to reach, or the serial port. Slave '
                                                    'over serial: the port to serve on.',
                                        json_schema_extra={'group': 'Connection', 'order': 20})
-    # Slave role over tcp, udp or tls: the interface to listen on.
-    bind_host: str = Field(default='0.0.0.0', validation_alias=AliasChoices('bind_host', 'listen_host'),
-                           description='Slave over tcp, udp or tls: the interface to listen on.',
-                           json_schema_extra={'group': 'Connection',
-                                              'show_when': {'driver_role': ['server', 'slave', 'outstation']},
-                                              'order': 50})
+    # Slave role over tcp, udp or tls: the interface to listen on. Required there, with no default: the served
+    # registers are master-writable, so listening on every interface (0.0.0.0) has to be asked for.
+    bind_host: str | None = Field(default=None, validation_alias=AliasChoices('bind_host', 'listen_host'),
+                                  description='Slave over tcp, udp or tls: the interface to listen on; 0.0.0.0 for '
+                                              'every interface. Required there.',
+                                  json_schema_extra={'group': 'Connection',
+                                                     'show_when': {'driver_role': ['server', 'slave', 'outstation']},
+                                                     'order': 50})
     # TLS. Master role: ca_path verifies the server (the system CAs when blank; tls_verify false skips the check),
     # cert_path/key_path is this master's certificate for servers that require client authentication. Slave role: the
     # server certificate and key, and the CA that signed the masters' certificates when client_auth is on.
@@ -619,6 +621,9 @@ class ModbusRemoteConfig(RemoteConfig):
                 raise ValueError('A Modbus unit served over serial needs the device_address of the serial port.')
             if self.transport_protocol is TransportProtocol.tls and (not self.cert_path or not self.key_path):
                 raise ValueError('A Modbus unit served over TLS needs cert_path and key_path (its server certificate).')
+            if self.transport_protocol is not TransportProtocol.serial and not self.bind_host:
+                raise ValueError(f'A Modbus unit served over {self.transport_protocol.value} needs the bind_host to '
+                                 'listen on (0.0.0.0 for every interface).')
         return self
 
     @property

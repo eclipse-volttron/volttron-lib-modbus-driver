@@ -570,14 +570,18 @@ class TestSlaveRole:
         assert cfg.driver_role is DriverRole.slave and cfg.is_server and cfg.device_address is None
         assert cfg.device_fields() == {'role': 'slave', 'transport_protocol': 'tcp', 'bind_host': '127.0.0.1', 'port': 15020, 'unit_id': 7}
         assert cfg.listener_options() == {}
-        assert ModbusRemoteConfig(driver_type='modbus', driver_role='Server').is_server
+        assert ModbusRemoteConfig(driver_type='modbus', driver_role='Server', bind_host='127.0.0.1').is_server
         assert ModbusRemoteConfig(driver_type='modbus', device_address='h').device_fields()['role'] == 'master'
         assert ModbusRemoteConfig(driver_type='modbus', driver_role='client', device_address='h').driver_role is DriverRole.master
-        udp = ModbusRemoteConfig(driver_type='modbus', driver_role='slave', transport_protocol='udp', port=1502)
+        udp = ModbusRemoteConfig(driver_type='modbus', driver_role='slave', transport_protocol='udp', bind_host='0.0.0.0', port=1502)
         assert udp.device_fields() == {'role': 'slave', 'transport_protocol': 'udp', 'bind_host': '0.0.0.0', 'port': 1502, 'unit_id': 1}
-        tls = ModbusRemoteConfig(driver_type='modbus', driver_role='slave', transport_protocol='tls', certfile='s.pem', keyfile='s.key',
+        tls = ModbusRemoteConfig(driver_type='modbus', driver_role='slave', transport_protocol='tls', bind_host='127.0.0.1', certfile='s.pem', keyfile='s.key',
                                  cafile='ca.pem', client_auth=True)
         assert tls.device_fields()['port'] == 802
+        with pytest.raises(ValidationError, match='needs the bind_host'):
+            ModbusRemoteConfig(driver_type='modbus', driver_role='slave', transport_protocol='udp')
+        serial = ModbusRemoteConfig(driver_type='modbus', driver_role='slave', transport_protocol='serial', device_address='/dev/ttyS0')
+        assert serial.bind_host is None, 'a serial unit listens on no interface'
         assert tls.listener_options() == {'cert_path': 's.pem', 'key_path': 's.key', 'ca_path': 'ca.pem', 'client_auth': True}
         serial = ModbusRemoteConfig(driver_type='modbus', driver_role='slave', transport_protocol='serial', device_address='/dev/ttyUSB0',
                                     baud_rate=19200, parity='Even', unit_id=3)
