@@ -516,6 +516,13 @@ class TestWrites:
         assert ppm.payloads('WRITE_REGISTERS')[0]['queries'] == [[1010, None, 7], [1003, None, 950.0]]
         assert ppm.payloads('WRITE_REGISTERS')[1]['queries'] == [[5, None, True]]
 
+    def test_booleans_for_numbers_and_other_numbers_for_bits_are_refused_without_sending(self, interface, ppm):
+        results, errors = interface.set_multiple_points([(TOPIC('Mode'), True), (TOPIC('CO2Stpt'), False),
+                                                         (TOPIC('FanCmd'), float('nan')), (TOPIC('FanCmd'), 2)])
+        assert results == {} and ppm.sent == []
+        assert 'boolean given for a numeric point' in errors[TOPIC('Mode')] and 'boolean' in errors[TOPIC('CO2Stpt')]
+        assert 'not a bit' in errors[TOPIC('FanCmd')]
+
     def test_uncoercible_value_reported_without_sending(self, interface, ppm):
         results, errors = interface.set_multiple_points([(TOPIC('Mode'), 'seven')])
         assert results == {} and 'not valid for this point (int)' in errors[TOPIC('Mode')] and ppm.sent == []

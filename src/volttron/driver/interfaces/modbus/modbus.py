@@ -622,11 +622,15 @@ class Modbus(ProxyBackedInterface, BasicRevert, BaseInterface):
                 if lowered in ('false', 'f', 'off', 'no', '0', ''):
                     return False
                 raise ValueError(value)
-            return bool(value)
+            # True or False, 0 or 1. bool() would take NaN, 0.5 and 2 as True.
+            if isinstance(value, bool) or (isinstance(value, (int, float)) and value in (0, 1)):
+                return bool(value)
+            raise ValueError('not a bit (True, False, 0 or 1)')
+        if isinstance(value, bool):
+            # int(True) is 1; a registry that means a boolean as a number says so with a Transform.
+            raise ValueError('boolean given for a numeric point')
         if python_type is int and isinstance(value, str):
             return int(value, 0)            # accepts '7', '0x10'
-        if python_type is float and isinstance(value, bool):
-            raise ValueError('boolean given for a numeric point')
         return python_type(value)
 
     @classmethod
